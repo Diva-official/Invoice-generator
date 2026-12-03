@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phoenix Studio — Invoice Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0b0d;
+      --card-dark: #141418;
+      --border-dark: #26262e;
+      --text-main: #f4f4f6;
+      --text-muted: #9ca3af;
+      --gold: #d4af37;
+      --gold-hover: #e5c14b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Header Bar */
+    .top-bar {
+      max-width: 1280px;
+      margin: 0 auto 24px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--gold);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding: 10px 18px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #0b0b0d;
+    }
+
+    .btn-primary:hover {
+      background: var(--gold-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--card-dark);
+      color: var(--text-main);
+      border: 1px solid var(--border-dark);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--gold);
+    }
+
+    /* Editor Panel */
+    .editor-panel {
+      background: var(--card-dark);
+      border: 1px solid var(--border-dark);
+      border-radius: 14px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .section-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    input, textarea, select {
+      background: #0d0d10;
+      border: 1px solid var(--border-dark);
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+
+    /* Line Items Editor */
+    .item-row {
+      display: grid;
+      grid-template-columns: 2.2fr 0.7fr 1.1fr auto;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .btn-remove {
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      font-size: 1rem;
+    }
+
+    .btn-remove:hover {
+      color: var(--danger);
+    }
+
+    .btn-add {
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--gold);
+      border: 1px dashed rgba(212, 175, 55, 0.4);
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-add:hover {
+      background: rgba(212, 175, 55, 0.2);
+    }
+
+    /* Invoice Live Preview Paper */
+    .preview-wrapper {
+      position: sticky;
+      top: 24px;
+    }
+
+    .invoice-paper {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 12px;
+      padding: 44px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      min-height: 780px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .inv-brand h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #111827;
+    }
+
+    .inv-brand p {
+      font-size: 0.85rem;
+      color: #4b5563;
+      margin-top: 4px;
+      white-space: pre-line;
+    }
+
+    .inv-meta {
+      text-align: right;
+    }
+
+    .inv-badge {
+      display: inline-block;
+      background: #111827;
+      color: #d4af37;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 5px 12px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .inv-meta p {
+      font-size: 0.85rem;
+      color: #374151;
+      margin-top: 3px;
+    }
+
+    .inv-addresses {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .bill-to h3 {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+
+    .bill-to p {
+      font-size: 0.92rem;
+      color: #111827;
+      white-space: pre-line;
+    }
+
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 28px;
+    }
+
+    .inv-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #6b7280;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 8px;
+    }
+
+    .inv-table th.right, .inv-table td.right {
+      text-align: right;
+    }
+
+    .inv-table td {
+      padding: 14px 8px;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 0.9rem;
+      color: #1f2937;
+    }
+
+    .inv-totals {
+      width: 280px;
+      margin-left: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+
+    .total-row.grand {
+      border-top: 2px solid #111827;
+      padding-top: 10px;
+      margin-top: 4px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .inv-footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    .inv-notes {
+      max-width: 65%;
+      white-space: pre-line;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .top-bar, .editor-panel {
+        display: none !important;
+      }
+      .app-container {
+        display: block;
+      }
+      .invoice-paper {
+        box-shadow: none;
+        padding: 20px;
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+<style>
+/* Styles for the starter page. They only apply to its own classes. */
+.hello-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f2ed;
+  color: #1b1817;
+}
+
+.hello-card {
+  max-width: 28rem;
+  margin: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.hello-card h1 {
+  margin-top: 0;
+  color: #c2560c;
+}
+
+.hello-card button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #fe9615;
+  color: #1b1817;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand-title">
+      <span class="brand-dot"></span>
+      <span>Invoice Studio</span>
+    </div>
+    <div class="actions">
+      <button class="btn-secondary" onclick="resetInvoice()">New Invoice</button>
+      <button class="btn-primary" onclick="window.print()">Download / Print PDF</button>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- Left: Input Form -->
+    <div class="editor-panel">
+      <div>
+        <div class="section-label">Your Business Details</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Business Name</label>
+            <input type="text" id="bizName" value="Phoenix Studio" oninput="updatePreview()">
+          </div>
+          <div class="field">
+            <label>Invoice Number</label>
+            <input type="text" id="invNumber" value="INV-2026-001" oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label>Business Address / Contact / UPI ID</label>
+          <textarea id="bizDetails" rows="2" oninput="updatePreview()">Gurugram, Haryana, India
+contact@phoenixstudio.in | UPI: phoenixstudio@upi</textarea>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Client & Dates</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Client Name / Company</label>
+            <input type="text" id="clientName" placeholder="e.g., Randhawa Real Estate" oninput="updatePreview()">
+          </div>
+          <div class="field">
+            <label>Invoice Date</label>
+            <input type="date" id="invDate" oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label>Client Address / Email / GSTIN</label>
+          <textarea id="clientDetails" rows="2" placeholder="Client address or email..." oninput="updatePreview()"></textarea>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Services / Line Items</div>
+        <div id="itemsContainer"></div>
+        <button class="btn-add" onclick="addItem()">+ Add Service / Item</button>
+      </div>
+
+      <div>
+        <div class="section-label">Tax, Discount & Notes</div>
+        <div class="grid-2">
+          <div class="field">
+            <label>GST / Tax (%)</label>
+            <input type="number" id="taxRate" value="0" min="0" max="100" oninput="updatePreview()">
+          </div>
+          <div class="field">
+            <label>Discount (₹)</label>
+            <input type="number" id="discount" value="0" min="0" oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label>Payment Terms / Notes</label>
+          <textarea id="notes" rows="2" oninput="updatePreview()">Thank you for your business. Please clear payment within 7 days via UPI or Bank Transfer.</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Live Invoice Preview -->
+    <div class="preview-wrapper">
+      <div class="invoice-paper">
+        <div>
+          <div class="inv-header">
+            <div class="inv-brand">
+              <h1 id="pBizName">Phoenix Studio</h1>
+              <p id="pBizDetails"></p>
+            </div>
+            <div class="inv-meta">
+              <div class="inv-badge">INVOICE</div>
+              <p><strong>No:</strong> <span id="pInvNumber">INV-2026-001</span></p>
+              <p><strong>Date:</strong> <span id="pInvDate"></span></p>
+            </div>
+          </div>
+
+          <div class="inv-addresses">
+            <div class="bill-to">
+              <h3>Billed To</h3>
+              <p><strong id="pClientName">Client Name</strong></p>
+              <p id="pClientDetails" style="color: #4b5563; margin-top: 4px;"></p>
+            </div>
+          </div>
+
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="right">Qty</th>
+                <th class="right">Rate (₹)</th>
+                <th class="right">Amount (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="pItemsBody"></tbody>
+          </table>
+
+          <div class="inv-totals">
+            <div class="total-row">
+              <span>Subtotal</span>
+              <span id="pSubtotal">₹0.00</span>
+            </div>
+            <div class="total-row" id="discountRow" style="display:none;">
+              <span>Discount</span>
+              <span id="pDiscount">-₹0.00</span>
+            </div>
+            <div class="total-row" id="taxRow" style="display:none;">
+              <span>GST (<span id="pTaxRate">0</span>%)</span>
+              <span id="pTax">₹0.00</span>
+            </div>
+            <div class="total-row grand">
+              <span>Total Due</span>
+              <span id="pGrandTotal">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="inv-footer">
+          <div class="inv-notes" id="pNotes"></div>
+          <div style="text-align: right;">
+            <p style="font-weight: 600; color: #111827;">Authorized Signatory</p>
+            <p id="pSignName">Phoenix Studio</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let items = [
+      { desc: "Website Design & Development (Launch Offer)", qty: 1, rate: 14999 }
+    ];
+
+    // Set default date to today
+    document.getElementById('invDate').valueAsDate = new Date();
+
+    function formatINR(num) {
+      return "₹" + Number(num).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function renderItemsEditor() {
+      const container = document.getElementById('itemsContainer');
+      container.innerHTML = '';
+      items.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'item-row';
+        row.innerHTML = `
+          <input type="text" placeholder="Service description" value="${item.desc}" oninput="updateItem(${index}, 'desc', this.value)">
+          <input type="number" min="1" value="${item.qty}" oninput="updateItem(${index}, 'qty', this.value)">
+          <input type="number" min="0" value="${item.rate}" oninput="updateItem(${index}, 'rate', this.value)">
+          <button class="btn-remove" onclick="removeItem(${index})" title="Remove">✕</button>
+        `;
+        container.appendChild(row);
+      });
+      updatePreview();
+    }
+
+    function addItem() {
+      items.push({ desc: "", qty: 1, rate: 0 });
+      renderItemsEditor();
+    }
+
+    function removeItem(index) {
+      if (items.length > 1) {
+        items.splice(index, 1);
+        renderItemsEditor();
+      }
+    }
+
+    function updateItem(index, field, value) {
+      items[index][field] = field === 'desc' ? value : parseFloat(value) || 0;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const bizName = document.getElementById('bizName').value || "Your Business";
+      document.getElementById('pBizName').textContent = bizName;
+      document.getElementById('pSignName').textContent = bizName;
+      document.getElementById('pBizDetails').textContent = document.getElementById('bizDetails').value;
+      document.getElementById('pInvNumber').textContent = document.getElementById('invNumber').value;
+      document.getElementById('pInvDate').textContent = document.getElementById('invDate').value;
+
+      document.getElementById('pClientName').textContent = document.getElementById('clientName').value || "Client Name";
+      document.getElementById('pClientDetails').textContent = document.getElementById('clientDetails').value;
+      document.getElementById('pNotes').textContent = document.getElementById('notes').value;
+
+      const tbody = document.getElementById('pItemsBody');
+      tbody.innerHTML = '';
+      let subtotal = 0;
+
+      items.forEach(item => {
+        const amount = item.qty * item.rate;
+        subtotal += amount;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.desc || 'Service Item'}</td>
+          <td class="right">${item.qty}</td>
+          <td class="right">${formatINR(item.rate)}</td>
+          <td class="right">${formatINR(amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const discount = parseFloat(document.getElementById('discount').value) || 0;
+      const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+
+      const discountedSubtotal = Math.max(0, subtotal - discount);
+      const taxAmount = (discountedSubtotal * taxRate) / 100;
+      const grandTotal = discountedSubtotal + taxAmount;
+
+      document.getElementById('pSubtotal').textContent = formatINR(subtotal);
+
+      if (discount > 0) {
+        document.getElementById('discountRow').style.display = 'flex';
+        document.getElementById('pDiscount').textContent = "-" + formatINR(discount);
+      } else {
+        document.getElementById('discountRow').style.display = 'none';
+      }
+
+      if (taxRate > 0) {
+        document.getElementById('taxRow').style.display = 'flex';
+        document.getElementById('pTaxRate').textContent = taxRate;
+        document.getElementById('pTax').textContent = formatINR(taxAmount);
+      } else {
+        document.getElementById('taxRow').style.display = 'none';
+      }
+
+      document.getElementById('pGrandTotal').textContent = formatINR(grandTotal);
+    }
+
+    function resetInvoice() {
+      const currentNum = document.getElementById('invNumber').value;
+      const nextNum = currentNum.replace(/(\d+)$/, (m) => String(parseInt(m, 10) + 1).padStart(m.length, '0'));
+      document.getElementById('invNumber').value = nextNum;
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientDetails').value = '';
+      items = [{ desc: "", qty: 1, rate: 0 }];
+      renderItemsEditor();
+    }
+
+    renderItemsEditor();
+  </script>
+<script>
+// Script for the starter page. It does nothing if the button isn't there.
+const button = document.getElementById('greet');
+const message = document.getElementById('message');
+let clicks = 0;
+
+if (button && message) {
+  button.addEventListener('click', () => {
+    clicks += 1;
+    message.textContent = `Hello! You clicked ${clicks} time${clicks === 1 ? '' : 's'}.`;
+    console.log('Button clicked', clicks);
+  });
+}
+
+</script>
+</body>
+</html>
